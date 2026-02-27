@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSG Bunk Meter</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #7fff6e;
+    --accent2: #ff6e6e;
+    --warn: #ffd166;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --safe: #7fff6e;
+    --danger: #ff6e6e;
+    --warning: #ffd166;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(127,255,110,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(127,255,110,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    margin-bottom: 48px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logo-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  h1 {
+    font-size: clamp(32px, 6vw, 56px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+
+  h1 span {
+    color: var(--accent);
+  }
+
+  .header-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* Login Card */
+  .login-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(127,255,110,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .login-card h2 {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .login-card p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 28px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus {
+    border-color: var(--accent);
+  }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #0a0a0f;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: 8px;
+  }
+
+  .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    margin-top: 8px;
+  }
+
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Loading */
+  .loader {
+    display: none;
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .loader.active { display: block; }
+
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loader p {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Error */
+  .error-msg {
+    background: rgba(255,110,110,0.1);
+    border: 1px solid rgba(255,110,110,0.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--danger);
+    margin-top: 12px;
+    display: none;
+  }
+
+  /* Dashboard */
+  #dashboard { display: none; }
+
+  .dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .dash-header h2 {
+    font-size: 24px;
+    font-weight: 800;
+  }
+
+  .dash-meta {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Summary bar */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .summary-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .summary-val {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .summary-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Subject cards */
+  .subjects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .subject-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .subject-card:hover {
+    transform: translateY(-2px);
+    border-color: #3a3a4a;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .subject-card .status-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .status-bar.safe { background: var(--safe); }
+  .status-bar.warning { background: var(--warning); }
+  .status-bar.danger { background: var(--danger); }
+
+  .subject-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+    line-height: 1.3;
+    min-height: 36px;
+  }
+
+  .percentage-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .percentage-big {
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+
+  .percentage-big.safe { color: var(--safe); }
+  .percentage-big.warning { color: var(--warning); }
+  .percentage-big.danger { color: var(--danger); }
+
+  .att-fraction {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  /* Progress bar */
+  .progress-track {
+    background: var(--surface);
+    border-radius: 4px;
+    height: 6px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: visible;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .progress-fill.safe { background: var(--safe); }
+  .progress-fill.warning { background: var(--warning); }
+  .progress-fill.danger { background: var(--danger); }
+
+  /* 75% marker */
+  .progress-track::after {
+    content: '75%';
+    position: absolute;
+    top: -20px;
+    left: 75%;
+    transform: translateX(-50%);
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+  }
+
+  .progress-track::before {
+    content: '';
+    position: absolute;
+    left: 75%;
+    top: -8px;
+    bottom: -4px;
+    width: 1px;
+    background: rgba(255,255,255,0.15);
+  }
+
+  /* Bunk info */
+  .bunk-info {
+    display: flex;
+    gap: 8px;
+  }
+
+  .bunk-pill {
+    flex: 1;
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+
+  .bunk-pill .val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .bunk-pill .val.red { color: var(--danger); }
+
+  .bunk-pill .lbl {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Manual calculator section */
+  .calc-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 32px;
+  }
+
+  .calc-section h3 {
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+
+  .calc-section > p {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .calc-inputs {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .calc-inputs .field { margin: 0; flex: 1; min-width: 120px; }
+
+  .calc-inputs .btn {
+    width: auto;
+    flex: 1;
+    min-width: 120px;
+    margin: 0;
+  }
+
+  .calc-result {
+    margin-top: 20px;
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .calc-result.show { display: grid; }
+
+  .result-box {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .result-box .rv {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .result-box .rl {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .summary { grid-template-columns: repeat(3, 1fr); }
+    .summary-val { font-size: 22px; }
+    .login-card { padding: 24px; }
+    .calc-result { grid-template-columns: 1fr; }
+  }
+
+  .logout-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .logout-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    font-family: 'Space Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <span class="logo-tag">// PSG Tech</span>
+      <h1>BUNK<span>METER</span></h1>
+    </div>
+    <div class="header-sub">
+      Attendance Tracker<br>
+      <span style="color:var(--accent)">75% minimum</span> enforced
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <div id="loginSection">
+    <div class="login-card">
+      <h2>Sign in to eCampus</h2>
+      <p>// credentials are not stored anywhere</p>
+
+      <div class="field">
+        <label>Register Number</label>
+        <input type="text" id="username" placeholder="22XXXXX" autocomplete="username">
+      </div>
+      <div class="field">
+        <label>Password / DOB</label>
+        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <button class="btn" id="loginBtn" onclick="fetchAttendance()">Fetch Attendance →</button>
+
+      <div style="margin-top:24px; border-top:1px solid var(--border); padding-top:20px;">
+        <p style="font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); margin-bottom:12px;">// or use manual calculator</p>
+        <button class="btn btn-outline" onclick="showManualMode()">Manual Calculator</button>
+      </div>
+
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loader" id="loader">
+    <div class="spinner"></div>
+    <p>Logging into eCampus...<br>Fetching StudentPercentage...</p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard">
+    <div class="dash-header">
+      <div>
+        <h2>Your Attendance</h2>
+        <div class="dash-meta" id="dashMeta">Fetched just now</div>
+      </div>
+      <button class="logout-btn" onclick="logout()">↩ Sign out</button>
+    </div>
+
+    <div class="summary">
+      <div class="summary-card">
+        <div class="summary-val" id="sumTotal" style="color:var(--accent)">-</div>
+        <div class="summary-label">Subjects</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-val" id="sumSafe" style="color:var(--safe)">-</div>
+        <div class="summary-label">Safe</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-val" id="sumDanger" style="color:var(--danger)">-</div>
+        <div class="summary-label">At Risk</div>
+      </div>
+    </div>
+
+    <div class="section-title">Subject Breakdown</div>
+    <div class="subjects-grid" id="subjectsGrid"></div>
+
+    <!-- Manual add / recalculate -->
+    <div class="calc-section">
+      <h3>Quick Calculator</h3>
+      <p>// check any subject manually</p>
+      <div class="calc-inputs">
+        <div class="field"><label>Classes Conducted</label><input type="number" id="calcConducted" placeholder="80" min="1"></div>
+        <div class="field"><label>Classes Attended</label><input type="number" id="calcAttended" placeholder="65" min="0"></div>
+        <button class="btn" style="margin:0" onclick="runCalc()">Calculate</button>
+      </div>
+      <div class="calc-result" id="calcResult">
+        <div class="result-box">
+          <div class="rv" id="rPerc" style="color:var(--accent)">-</div>
+          <div class="rl">Current %</div>
+        </div>
+        <div class="result-box">
+          <div class="rv" id="rBunk" style="color:var(--safe)">-</div>
+          <div class="rl">Can Bunk</div>
+        </div>
+        <div class="result-box">
+          <div class="rv" id="rNeeded">-</div>
+          <div class="rl">Need to Attend</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANUAL MODE (no login) -->
+  <div id="manualSection" style="display:none">
+    <div class="dash-header">
+      <h2>Manual Calculator</h2>
+      <button class="logout-btn" onclick="showLogin()">← Back</button>
+    </div>
+
+    <div class="calc-section">
+      <h3>Add a Subject</h3>
+      <p>// enter conducted and attended classes</p>
+      <div class="calc-inputs">
+        <div class="field" style="flex:2; min-width:160px"><label>Subject Name</label><input type="text" id="mSubject" placeholder="Maths"></div>
+        <div class="field"><label>Conducted</label><input type="number" id="mConducted" placeholder="80" min="1"></div>
+        <div class="field"><label>Attended</label><input type="number" id="mAttended" placeholder="65" min="0"></div>
+        <button class="btn" style="margin:0; flex:0 0 auto; width:auto; padding:12px 20px" onclick="addManualSubject()">Add</button>
+      </div>
+    </div>
+
+    <div class="subjects-grid" id="manualGrid"></div>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:5000';
+
+async function fetchAttendance() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value.trim();
+  const errEl = document.getElementById('errorMsg');
+  errEl.style.display = 'none';
+
+  if (!username || !password) {
+    showError('Please enter your register number and password.');
+    return;
+  }
+
+  document.getElementById('loginSection').style.display = 'none';
+  document.getElementById('loader').classList.add('active');
+
+  try {
+    const res = await fetch(`${API}/api/attendance`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+    document.getElementById('loader').classList.remove('active');
+
+    if (res.status === 404 && data.debug_links) {
+      document.getElementById('loginSection').style.display = 'block';
+      showDebugLinks(data.debug_links);
+      return;
+    }
+
+    if (!res.ok || data.error) {
+      throw new Error(data.error || 'Failed to fetch attendance');
+    }
+
+    renderDashboard(data.subjects);
+
+  } catch (err) {
+    document.getElementById('loader').classList.remove('active');
+    document.getElementById('loginSection').style.display = 'block';
+    showError(err.message || 'Could not connect to backend. Make sure app.py is running on port 5000.');
+  }
+}
+
+function showDebugLinks(links) {
+  const el = document.getElementById('errorMsg');
+  const attLinks = links.filter(l => /att|attendance|present/i.test(l.url + l.text));
+  const display = attLinks.length ? attLinks : links.slice(0, 12);
+  el.innerHTML = '<strong style="color:var(--warn)">Logged in ✓ — but attendance page not found automatically.</strong><br><br>' +
+    'Share this with me — paste these links so I can hardcode the right URL:<br><br>' +
+    '<div style="max-height:160px;overflow-y:auto;font-size:10px;line-height:1.8">' +
+    display.map(l => `<a href="${l.url}" target="_blank" style="color:var(--accent);word-break:break-all">${l.text || 'link'}: ${l.url}</a>`).join('<br>') +
+    '</div>';
+  el.style.display = 'block';
+  el.style.color = 'var(--text)';
+  el.style.background = 'rgba(255,209,102,0.08)';
+  el.style.borderColor = 'rgba(255,209,102,0.3)';
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function renderDashboard(subjects) {
+  document.getElementById('dashboard').style.display = 'block';
+
+  const safe = subjects.filter(s => s.status === 'safe').length;
+  const danger = subjects.filter(s => s.status !== 'safe').length;
+
+  document.getElementById('sumTotal').textContent = subjects.length;
+  document.getElementById('sumSafe').textContent = safe;
+  document.getElementById('sumDanger').textContent = danger;
+  document.getElementById('dashMeta').textContent = 'Fetched ' + new Date().toLocaleTimeString();
+
+  const grid = document.getElementById('subjectsGrid');
+  grid.innerHTML = '';
+
+  subjects.forEach((s, i) => {
+    const card = buildSubjectCard(s, i);
+    grid.appendChild(card);
+  });
+}
+
+function buildSubjectCard(s, index) {
+  const pct = parseFloat(s.percentage).toFixed(1);
+  const status = s.status;
+
+  const card = document.createElement('div');
+  card.className = 'subject-card';
+  card.style.animationDelay = `${index * 0.06}s`;
+
+  card.innerHTML = `
+    <div class="status-bar ${status}"></div>
+    <div class="subject-name" style="font-family:'Space Mono',monospace;font-size:14px;font-weight:700;letter-spacing:1px">${s.subject}</div>
+    <div class="percentage-row">
+      <div class="percentage-big ${status}">${pct}<span style="font-size:18px">%</span></div>
+      <div class="att-fraction">
+        ${s.attended} / ${s.conducted}<br>
+        <span style="font-size:10px">attended</span>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill ${status}" style="width:0%" data-width="${Math.min(pct,100)}%"></div>
+    </div>
+    <div class="bunk-info">
+      ${s.can_bunk > 0
+        ? `<div class="bunk-pill"><div class="val">${s.can_bunk}</div><div class="lbl">can bunk</div></div>`
+        : `<div class="bunk-pill"><div class="val red">0</div><div class="lbl">can't bunk</div></div>`
+      }
+      ${s.classes_needed > 0
+        ? `<div class="bunk-pill"><div class="val red">${s.classes_needed}</div><div class="lbl">need to attend</div></div>`
+        : `<div class="bunk-pill"><div class="val">✓</div><div class="lbl">above 75%</div></div>`
+      }
+    </div>
+  `;
+
+  // Animate progress bar
+  setTimeout(() => {
+    const fill = card.querySelector('.progress-fill');
+    fill.style.width = fill.dataset.width;
+  }, 100 + index * 60);
+
+  return card;
+}
+
+async function runCalc() {
+  const conducted = parseInt(document.getElementById('calcConducted').value);
+  const attended = parseInt(document.getElementById('calcAttended').value);
+
+  if (!conducted || !attended || attended > conducted) return;
+
+  const percentage = (attended / conducted * 100).toFixed(1);
+  const canBunk = Math.max(0, Math.floor(attended / 0.75 - conducted));
+  const needed = percentage < 75
+    ? Math.ceil((0.75 * conducted - attended) / 0.25)
+    : 0;
+
+  document.getElementById('rPerc').textContent = percentage + '%';
+  document.getElementById('rPerc').style.color = percentage >= 85 ? 'var(--safe)' : percentage >= 75 ? 'var(--warning)' : 'var(--danger)';
+  document.getElementById('rBunk').textContent = canBunk;
+  document.getElementById('rNeeded').textContent = needed || '✓';
+  document.getElementById('rNeeded').style.color = needed > 0 ? 'var(--danger)' : 'var(--safe)';
+
+  document.getElementById('calcResult').classList.add('show');
+}
+
+const manualSubjects = [];
+
+function showManualMode() {
+  document.getElementById('loginSection').style.display = 'none';
+  document.getElementById('manualSection').style.display = 'block';
+}
+
+function showLogin() {
+  document.getElementById('manualSection').style.display = 'none';
+  document.getElementById('loginSection').style.display = 'block';
+}
+
+function addManualSubject() {
+  const subject = document.getElementById('mSubject').value.trim();
+  const conducted = parseInt(document.getElementById('mConducted').value);
+  const attended = parseInt(document.getElementById('mAttended').value);
+
+  if (!subject || !conducted || isNaN(attended) || attended > conducted) return;
+
+  const percentage = (attended / conducted * 100);
+  const status = percentage >= 85 ? 'safe' : percentage >= 75 ? 'warning' : 'danger';
+  const can_bunk = Math.max(0, Math.floor(attended / 0.75 - conducted));
+  const classes_needed = percentage < 75 ? Math.ceil((0.75 * conducted - attended) / 0.25) : 0;
+
+  const s = { subject, conducted, attended, percentage, status, can_bunk, classes_needed };
+  manualSubjects.push(s);
+
+  const grid = document.getElementById('manualGrid');
+  grid.appendChild(buildSubjectCard(s, manualSubjects.length - 1));
+
+  document.getElementById('mSubject').value = '';
+  document.getElementById('mConducted').value = '';
+  document.getElementById('mAttended').value = '';
+}
+
+function logout() {
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('loginSection').style.display = 'block';
+  document.getElementById('subjectsGrid').innerHTML = '';
+  document.getElementById('password').value = '';
+}
+
+// Enter key on login
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('loginSection').style.display !== 'none') {
+    fetchAttendance();
+  }
+});
+</script>
+</body>
+</html>
